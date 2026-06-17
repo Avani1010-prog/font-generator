@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+openai
+Pillow
+reportlab<4.0
+python-multipart
+python-dotenv
+fonttools
+opencv-python

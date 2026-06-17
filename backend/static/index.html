@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlyphCraft AI | Handwriting Font Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: linear-gradient(135deg, #0a0814 0%, #130f25 60%, #060411 100%);
+            --panel: rgba(255,255,255,0.03);
+            --border: rgba(255,255,255,0.07);
+            --border-active: rgba(138,43,226,0.5);
+            --text: #f0edf8;
+            --muted: #9791b0;
+            --purple: #8a2be2;
+            --pink: #d81b60;
+            --grad: linear-gradient(90deg, #8a2be2, #d81b60);
+            --grad-blue: linear-gradient(90deg, #1565c0, #0097a7);
+            --green: #00e676;
+            --red: #ff1744;
+            --ease: all 0.3s cubic-bezier(.25,.8,.25,1);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ── HEADER ── */
+        header {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 2rem 2rem 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            font-weight: 800;
+            font-size: 1.7rem;
+            background: var(--grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: var(--grad);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            -webkit-text-fill-color: white;
+            font-size: 1.2rem;
+            box-shadow: 0 0 20px rgba(138,43,226,.4);
+            flex-shrink: 0;
+        }
+        .badge {
+            font-size: .8rem;
+            color: var(--muted);
+            background: rgba(255,255,255,.04);
+            border: 1px solid var(--border);
+            padding: .3rem .9rem;
+            border-radius: 20px;
+        }
+
+        /* ── MAIN LAYOUT ── */
+        main {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 2rem 6rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* ── HERO ── */
+        .hero {
+            text-align: center;
+            padding: 2rem 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        .hero h1 {
+            font-size: 3.2rem;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -1px;
+        }
+        .hero h1 span {
+            background: var(--grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--muted);
+            max-width: 640px;
+        }
+        .steps {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: .5rem;
+        }
+        .step {
+            background: rgba(255,255,255,.03);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: .6rem 1.2rem;
+            font-size: .88rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+        }
+        .step b { color: var(--text); }
+
+        /* ── GLASS PANEL ── */
+        .panel {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2rem;
+            backdrop-filter: blur(16px);
+            box-shadow: 0 8px 32px rgba(0,0,0,.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ── TWO-COLUMN UPLOAD ── */
+        .upload-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        @media (max-width: 700px) { .upload-grid { grid-template-columns: 1fr; } }
+
+        .upload-card {
+            border: 2px dashed rgba(255,255,255,.1);
+            border-radius: 18px;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            cursor: pointer;
+            transition: var(--ease);
+        }
+        .upload-card.upper { --accent: var(--grad); --accent-color: var(--purple); }
+        .upload-card.lower { --accent: var(--grad-blue); --accent-color: #0097a7; }
+
+        .upload-card:hover, .upload-card.drag-over {
+            border-color: var(--accent-color);
+            box-shadow: 0 0 30px rgba(138,43,226,.1) inset;
+        }
+        .upload-card-header {
+            background: rgba(255,255,255,.025);
+            padding: 1rem 1.4rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .upload-card-header h3 {
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .case-tag {
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: .2rem .7rem;
+            border-radius: 8px;
+        }
+        .upper .case-tag { background: rgba(138,43,226,.15); color: #c17ef5; }
+        .lower .case-tag { background: rgba(0,151,167,.15); color: #4dd0e1; }
+
+        .upload-card-body {
+            flex: 1;
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: .75rem;
+            text-align: center;
+        }
+        .upload-icon { font-size: 2.5rem; color: var(--muted); transition: var(--ease); }
+        .upload-card:hover .upload-icon { transform: translateY(-4px); color: var(--text); }
+        .upload-card-body p { font-size: .95rem; font-weight: 500; }
+        .upload-card-body span { font-size: .8rem; color: var(--muted); }
+        .upload-status {
+            font-size: .8rem;
+            font-weight: 600;
+            padding: .25rem .8rem;
+            border-radius: 8px;
+            background: rgba(0,230,118,.08);
+            color: var(--green);
+            display: none;
+        }
+        .upload-status.visible { display: block; }
+        .upload-card input[type="file"] { display: none; }
+
+        /* ── SECTION HEADER ── */
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.2rem;
+        }
+        .section-head h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: .15rem; }
+        .section-head p { font-size: .9rem; color: var(--muted); }
+
+        /* ── CHARACTER GRIDS ── */
+        .grid-label {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+            margin-bottom: .8rem;
+        }
+        .grid-label-text {
+            font-size: .85rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+        .grid-label-line {
+            flex: 1;
+            height: 1px;
+            background: var(--border);
+        }
+        .char-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: .75rem;
+            margin-bottom: 1.5rem;
+        }
+        .char-card {
+            background: rgba(255,255,255,.02);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+            transition: var(--ease);
+            overflow: hidden;
+        }
+        .char-card.has-img {
+            border-color: rgba(138,43,226,.25);
+        }
+        .char-card.has-img.upper-card { border-color: rgba(138,43,226,.3); }
+        .char-card.has-img.lower-card { border-color: rgba(0,151,167,.3); }
+        .char-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--border-active);
+            background: rgba(255,255,255,.04);
+            box-shadow: 0 4px 20px rgba(138,43,226,.15);
+        }
+        .char-label {
+            position: absolute;
+            top: 5px; left: 7px;
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--muted);
+            z-index: 2;
+        }
+        .char-img-wrap {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            padding: 1rem;
+        }
+        .char-img-wrap img {
+            max-width: 100%; max-height: 100%;
+            object-fit: contain;
+            filter: invert(1) brightness(2.5);
+            transition: var(--ease);
+        }
+        .char-empty { font-size: 1.8rem; color: rgba(255,255,255,.06); font-weight: 300; }
+        .char-hover-layer {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(10,8,20,.95);
+            height: 44px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            transform: translateY(100%);
+            transition: var(--ease);
+            z-index: 5;
+            border-top: 1px solid var(--border);
+        }
+        .char-card:hover .char-hover-layer { transform: translateY(0); }
+        
+        .hover-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+        }
+        .hover-btn {
+            background: rgba(255,255,255,0.06);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 4px;
+            min-width: 20px;
+            width: auto;
+            height: 16px;
+            font-size: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--ease);
+            padding: 0 4px;
+        }
+        .hover-btn:hover {
+            background: var(--purple);
+            border-color: var(--purple);
+            box-shadow: 0 0 5px var(--purple);
+        }
+        .hover-btn.active {
+            background: var(--purple) !important;
+            border-color: var(--purple) !important;
+            color: #fff !important;
+            box-shadow: 0 0 5px var(--purple);
+        }
+        .hover-thick-val {
+            font-size: 9px;
+            font-weight: 700;
+            min-width: 12px;
+            text-align: center;
+            color: var(--muted);
+        }
+        
+        .char-replace-btn {
+            font-size: .7rem;
+            font-weight: 600;
+            color: var(--purple);
+            background: none;
+            border: none;
+            cursor: pointer;
+        }
+        .char-replace-btn:hover { color: var(--text); text-decoration: underline; }
+
+        .btn-modal-adj {
+            transition: var(--ease);
+        }
+        .btn-modal-adj:hover {
+            background: rgba(255,255,255,0.08) !important;
+            border-color: var(--purple) !important;
+        }
+        .btn-modal-adj.active {
+            background: var(--purple) !important;
+            border-color: var(--purple) !important;
+            color: #fff !important;
+            box-shadow: 0 0 8px var(--purple);
+        }
+
+        /* ── BUTTONS ── */
+        .btn {
+            background: var(--grad);
+            color: #fff;
+            border: none;
+            padding: .85rem 2rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: .7rem;
+            transition: var(--ease);
+            box-shadow: 0 4px 15px rgba(138,43,226,.3);
+            font-family: 'Outfit', sans-serif;
+        }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.1); box-shadow: 0 6px 25px rgba(138,43,226,.45); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled {
+            background: rgba(255,255,255,.06);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* ── LOADER ── */
+        .loader {
+            position: absolute;
+            inset: 0;
+            background: rgba(10,8,20,.88);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.2rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: var(--ease);
+            z-index: 20;
+            border-radius: 24px;
+        }
+        .loader.on { opacity: 1; pointer-events: auto; }
+        .spinner {
+            width: 52px; height: 52px;
+            border: 4px solid rgba(255,255,255,.1);
+            border-top-color: var(--purple);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            box-shadow: 0 0 15px rgba(138,43,226,.3);
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loader p { font-weight: 600; font-size: 1rem; }
+
+        /* ── PLAYGROUND ── */
+        .playground { display: none; flex-direction: column; gap: 1.2rem; }
+        .playground.on { display: flex; }
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255,255,255,.025);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: .9rem 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .ctrl-group { display: flex; align-items: center; gap: .8rem; }
+        .ctrl-group label { font-size: .85rem; color: var(--muted); }
+        input[type="range"] {
+            -webkit-appearance: none; width: 130px; height: 5px;
+            background: rgba(255,255,255,.1); border-radius: 3px; outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 15px; height: 15px;
+            border-radius: 50%; background: var(--purple); cursor: pointer;
+            box-shadow: 0 0 8px var(--purple);
+        }
+        .preview-box {
+            width: 100%; min-height: 220px;
+            background: #fffdf4;
+            color: #1a1625;
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 2rem;
+            font-size: 40px;
+            outline: none;
+            resize: vertical;
+            box-shadow: 0 4px 30px rgba(0,0,0,.2);
+        }
+
+        /* ── MODAL ── */
+        .modal {
+            position: fixed; inset: 0;
+            background: rgba(6,4,17,.85);
+            backdrop-filter: blur(8px);
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; pointer-events: none;
+            transition: var(--ease);
+            z-index: 100;
+        }
+        .modal.on { opacity: 1; pointer-events: auto; }
+        .modal-box {
+            background: #130f25;
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            width: 90%; max-width: 430px;
+            padding: 1.8rem;
+            display: flex; flex-direction: column; gap: 1.3rem;
+            transform: scale(.92);
+            transition: var(--ease);
+            box-shadow: 0 12px 40px rgba(0,0,0,.6);
+        }
+        .modal.on .modal-box { transform: scale(1); }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; }
+        .modal-head h3 { font-size: 1.2rem; font-weight: 700; }
+        .modal-close {
+            background: none; border: none; color: var(--muted);
+            font-size: 1.5rem; cursor: pointer; transition: var(--ease);
+        }
+        .modal-close:hover { color: var(--text); }
+        .modal-body { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; }
+        .modal-preview {
+            width: 110px; height: 110px;
+            border: 1px solid var(--border);
+            background: rgba(255,255,255,.02);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; padding: .8rem;
+        }
+        .modal-preview img { max-width: 100%; max-height: 100%; object-fit: contain; filter: invert(1) brightness(2.5); }
+        .modal-upload-zone {
+            width: 100%; padding: 1rem;
+            border: 2px dashed rgba(255,255,255,.1);
+            border-radius: 12px;
+            background: rgba(255,255,255,.01);
+            color: var(--muted);
+            cursor: pointer; font-weight: 500; font-size: .9rem;
+            transition: var(--ease); font-family: 'Outfit', sans-serif;
+        }
+        .modal-upload-zone:hover { border-color: var(--purple); color: var(--text); background: rgba(138,43,226,.04); }
+
+        /* ── TOAST ── */
+        .toast {
+            position: fixed; bottom: 2rem; right: 2rem;
+            background: #130f25;
+            border-left: 4px solid var(--purple);
+            color: var(--text);
+            padding: .9rem 1.4rem;
+            border-radius: 8px;
+            box-shadow: 0 8px 30px rgba(0,0,0,.5);
+            display: flex; align-items: center; gap: .8rem;
+            transform: translateY(150%);
+            transition: var(--ease);
+            z-index: 200; font-weight: 500;
+        }
+        .toast.on { transform: translateY(0); }
+        .toast.ok { border-left-color: var(--green); }
+        .toast.err { border-left-color: var(--red); }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">
+        <div class="logo-icon">✍</div>
+        GlyphCraft AI
+    </div>
+    <div class="badge">FastAPI · Gemini · OpenCV</div>
+</header>
+
+<main>
+    <!-- Hero -->
+    <section class="hero">
+        <h1>Turn Your Handwriting<br>into a <span>Real Font</span></h1>
+        <p>Upload handwriting images for uppercase A–Z and lowercase a–z separately. Gemini Vision reads each character with full case-awareness, then generates a professional TrueType (.ttf) font.</p>
+        <div class="steps">
+            <div class="step"><span>1️⃣</span> <b>Upload</b> uppercase sheet</div>
+            <div class="step"><span>2️⃣</span> <b>Upload</b> lowercase sheet</div>
+            <div class="step"><span>3️⃣</span> <b>Compile</b> &amp; preview font</div>
+            <div class="step"><span>4️⃣</span> <b>Download</b> .ttf file</div>
+        </div>
+    </section>
+
+    <!-- Upload Panel -->
+    <section class="panel" id="upload-panel">
+        <div class="loader" id="main-loader">
+            <div class="spinner"></div>
+            <p id="loader-msg">Analyzing handwriting with Gemini AI...</p>
+        </div>
+
+        <div class="section-head">
+            <div>
+                <h2>Upload Handwriting Sheets</h2>
+                <p>Upload one sheet for Uppercase (A–Z) and one for Lowercase (a–z). You can also upload a single combined sheet.</p>
+            </div>
+        </div>
+
+        <div class="upload-grid">
+            <!-- Uppercase -->
+            <div class="upload-card upper" id="drop-upper">
+                <div class="upload-card-header">
+                    <h3>Uppercase Letters</h3>
+                    <span class="case-tag">A – Z</span>
+                </div>
+                <div class="upload-card-body">
+                    <div class="upload-icon">🔠</div>
+                    <p>Drag &amp; drop or click to upload</p>
+                    <span>Write A B C ... Z clearly on white paper</span>
+                    <div class="upload-status" id="upper-status">✓ Uploaded</div>
+                </div>
+                <input type="file" id="file-upper" accept="image/*">
+            </div>
+
+            <!-- Lowercase -->
+            <div class="upload-card lower" id="drop-lower">
+                <div class="upload-card-header">
+                    <h3>Lowercase Letters</h3>
+                    <span class="case-tag">a – z</span>
+                </div>
+                <div class="upload-card-body">
+                    <div class="upload-icon">🔡</div>
+                    <p>Drag &amp; drop or click to upload</p>
+                    <span>Write a b c ... z clearly on white paper</span>
+                    <div class="upload-status" id="lower-status">✓ Uploaded</div>
+                </div>
+                <input type="file" id="file-lower" accept="image/*">
+            </div>
+        </div>
+    </section>
+
+    <!-- Glyph Editor Panel -->
+    <section class="panel">
+        <div class="section-head">
+            <div>
+                <h2>Extracted Glyphs</h2>
+                <p>Verify each character. Click any card to replace a single glyph if it was misread.</p>
+            </div>
+            <button class="btn" id="generate-btn" disabled>🛠 Compile Font</button>
+        </div>
+
+        <!-- Uppercase Grid -->
+        <div class="grid-label">
+            <span class="grid-label-text">Uppercase · A – Z</span>
+            <div class="grid-label-line"></div>
+        </div>
+        <div class="char-grid" id="grid-upper"></div>
+
+        <!-- Lowercase Grid -->
+        <div class="grid-label">
+            <span class="grid-label-text">Lowercase · a – z</span>
+            <div class="grid-label-line"></div>
+        </div>
+        <div class="char-grid" id="grid-lower"></div>
+    </section>
+
+    <!-- Playground -->
+    <section class="panel playground" id="playground">
+        <div class="section-head">
+            <div>
+                <h2>Live Preview</h2>
+                <p>Type anything — it renders instantly in your handwriting font. Both uppercase and lowercase are active.</p>
+            </div>
+            <button class="btn" id="dl-btn">💾 Download .TTF</button>
+        </div>
+        <div class="controls">
+            <div class="ctrl-group">
+                <label>Font Size</label>
+                <input type="range" id="fs-slider" min="16" max="120" value="48">
+                <b id="fs-val">48px</b>
+            </div>
+            <div class="ctrl-group" style="color:var(--green); font-weight:600;">✓ Font loaded</div>
+        </div>
+        <textarea class="preview-box" id="preview-text"
+            placeholder="Type here… The Quick Brown Fox Jumps Over The Lazy Dog. the quick brown fox jumps over the lazy dog.">
+        </textarea>
+    </section>
+</main>
+
+<!-- Replace-character modal -->
+<div class="modal" id="edit-modal">
+    <div class="modal-box">
+        <div class="modal-head">
+            <h3 id="modal-title">Replace Glyph</h3>
+            <button class="modal-close" id="modal-x">&times;</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-preview" id="modal-img-box">
+                <span class="char-empty">?</span>
+            </div>
+            <p id="modal-desc" style="font-size:.85rem;color:var(--muted);"></p>
+
+            <!-- Adjustments Section -->
+            <div class="modal-adjustments" id="modal-adj-section" style="display:none; width: 100%; margin-top: 0.5rem; text-align: left;">
+                <div style="font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 0.8rem; text-align: left; border-bottom: 1px solid var(--border); padding-bottom: 0.4rem;">
+                    🛠️ Adjust Image Settings
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                    <span style="font-size: 0.85rem;">Rotation:</span>
+                    <button class="btn-modal-adj" id="m-btn-rotate" style="padding: 0.4rem 0.8rem; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--text); cursor: pointer; font-size: 0.85rem; transition: var(--ease);">🔄 Rotate 90°</button>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                    <span style="font-size: 0.85rem;">Stroke Thickness:</span>
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <button class="btn-modal-adj" id="m-btn-thick-dec" style="width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--text); cursor: pointer; font-weight: bold; font-size: 0.9rem;">−</button>
+                        <span id="m-thick-val" style="font-size: 0.9rem; font-weight: 700; min-width: 20px; text-align: center;">0</span>
+                        <button class="btn-modal-adj" id="m-btn-thick-inc" style="width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--text); cursor: pointer; font-weight: bold; font-size: 0.9rem;">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="modal-upload-zone" id="modal-upload-btn" style="margin-top: 0.5rem;">
+                📁 Upload a new crop for this character
+            </button>
+            <input type="file" id="modal-file" accept="image/*" style="display:none">
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+    <span id="toast-icon">ℹ</span>
+    <span id="toast-msg"></span>
+</div>
+
+<script>
+const UPPERCASE = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const LOWERCASE = "abcdefghijklmnopqrstuvwxyz".split("");
+
+const extracted = new Map();   // char → image URL
+const characterAdjustments = new Map(); // char → { flip_h: bool, flip_v: bool, thickness: int }
+let editingChar = null;
+let fontBlobUrl = null;
+
+// Elements
+const dropUpper = document.getElementById("drop-upper");
+const dropLower = document.getElementById("drop-lower");
+const fileUpper = document.getElementById("file-upper");
+const fileLower = document.getElementById("file-lower");
+const upperStatus = document.getElementById("upper-status");
+const lowerStatus = document.getElementById("lower-status");
+const mainLoader  = document.getElementById("main-loader");
+const loaderMsg   = document.getElementById("loader-msg");
+const generateBtn = document.getElementById("generate-btn");
+const playground  = document.getElementById("playground");
+const previewText = document.getElementById("preview-text");
+const dlBtn       = document.getElementById("dl-btn");
+const fsSlider    = document.getElementById("fs-slider");
+const fsVal       = document.getElementById("fs-val");
+const gridUpper   = document.getElementById("grid-upper");
+const gridLower   = document.getElementById("grid-lower");
+const editModal   = document.getElementById("edit-modal");
+const modalTitle  = document.getElementById("modal-title");
+const modalDesc   = document.getElementById("modal-desc");
+const modalImgBox = document.getElementById("modal-img-box");
+const modalUpBtn  = document.getElementById("modal-upload-btn");
+const modalFile   = document.getElementById("modal-file");
+const modalX      = document.getElementById("modal-x");
+const toastEl     = document.getElementById("toast");
+const toastMsg    = document.getElementById("toast-msg");
+const toastIcon   = document.getElementById("toast-icon");
+
+// ── Load / Save Adjustments ──────────────────────────────────
+async function loadAdjustments() {
+    try {
+        const res = await fetch("/api/adjustments");
+        const data = await res.json();
+        for (const [codeStr, adj] of Object.entries(data)) {
+            const char = String.fromCharCode(parseInt(codeStr));
+            characterAdjustments.set(char, adj);
+        }
+    } catch (e) {
+        console.error("Failed to load adjustments", e);
+    }
+}
+
+function getSafeAdjustment(ch) {
+    const adj = characterAdjustments.get(ch) || { rotation: 0, thickness: 0 };
+    if (adj.rotation === undefined) adj.rotation = 0;
+    if (adj.thickness === undefined) adj.thickness = 0;
+    return adj;
+}
+
+function updateHoverControls(ch) {
+    const code = ch.charCodeAt(0);
+    const hover = document.getElementById(`hover-${code}`);
+    if (!hover) return;
+    
+    const adj = getSafeAdjustment(ch);
+    const rotLabel = adj.rotation ? `${adj.rotation}°` : '';
+    
+    hover.innerHTML = `
+        <div class="hover-row">
+            <button class="hover-btn btn-rotate ${adj.rotation ? 'active' : ''}" title="Rotate 90° Clockwise">🔄 ${rotLabel}</button>
+            <button class="hover-btn btn-replace" title="Replace Glyph">✏️</button>
+        </div>
+        <div class="hover-row">
+            <button class="hover-btn btn-thick-dec" title="Thinner">−</button>
+            <span class="hover-thick-val">${adj.thickness > 0 ? '+' + adj.thickness : adj.thickness}</span>
+            <button class="hover-btn btn-thick-inc" title="Thicker">+</button>
+        </div>
+    `;
+    
+    const btnRotate = hover.querySelector(".btn-rotate");
+    const btnReplace = hover.querySelector(".btn-replace");
+    const btnDec = hover.querySelector(".btn-thick-dec");
+    const btnInc = hover.querySelector(".btn-thick-inc");
+    
+    btnRotate.onclick = (e) => {
+        e.stopPropagation();
+        toggleRotate(ch);
+    };
+    
+    btnReplace.onclick = (e) => {
+        e.stopPropagation();
+        openModal(ch);
+    };
+    
+    btnDec.onclick = (e) => {
+        e.stopPropagation();
+        changeThickness(ch, -1);
+    };
+    
+    btnInc.onclick = (e) => {
+        e.stopPropagation();
+        changeThickness(ch, 1);
+    };
+}
+
+async function toggleRotate(ch) {
+    const adj = getSafeAdjustment(ch);
+    adj.rotation = (adj.rotation + 90) % 360;
+    characterAdjustments.set(ch, adj);
+    await applyAdjustmentAPI(ch, adj);
+}
+
+async function changeThickness(ch, delta) {
+    const adj = getSafeAdjustment(ch);
+    const newVal = adj.thickness + delta;
+    if (newVal >= -5 && newVal <= 5) {
+        adj.thickness = newVal;
+        characterAdjustments.set(ch, adj);
+        await applyAdjustmentAPI(ch, adj);
+    } else {
+        notify("Thickness range is limited to -5 to +5", "info");
+    }
+}
+
+async function applyAdjustmentAPI(ch, adj) {
+    try {
+        const query = `char=${encodeURIComponent(ch)}&rotation=${adj.rotation}&thickness=${adj.thickness}`;
+        const res = await fetch(`/api/adjust-character?${query}`, { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to adjust");
+        
+        const code = ch.charCodeAt(0);
+        const wrap = document.getElementById(`wrap-${code}`);
+        if (wrap) {
+            const img = wrap.querySelector("img");
+            if (img) {
+                img.src = `${data.url}?t=${Date.now()}`;
+            }
+        }
+        
+        if (editModal.classList.contains("on") && editingChar === ch) {
+            updateModalControls(ch);
+        }
+        
+        updateHoverControls(ch);
+        generateBtn.disabled = false;
+        triggerAutoCompile();
+    } catch (e) {
+        notify(e.message, "err");
+    }
+}
+
+let compileDebounceTimer = null;
+function triggerAutoCompile() {
+    if (compileDebounceTimer) clearTimeout(compileDebounceTimer);
+    compileDebounceTimer = setTimeout(async () => {
+        try {
+            const res = await fetch("/generate-font");
+            if (!res.ok) return;
+            const blob = await res.blob();
+            if (fontBlobUrl) URL.revokeObjectURL(fontBlobUrl);
+            fontBlobUrl = URL.createObjectURL(blob);
+
+            const ff = new FontFace("CustomHandwriting", `url(${fontBlobUrl})`);
+            await ff.load();
+            document.fonts.add(ff);
+            previewText.style.fontFamily = "CustomHandwriting, sans-serif";
+            
+            notify("Live typing preview updated with your changes!", "ok");
+        } catch (err) {
+            console.error("Auto compile failed", err);
+        }
+    }, 1200);
+}
+
+// Register modal adjustment listeners once page is parsed
+document.getElementById("m-btn-rotate").onclick = () => {
+    if (editingChar) toggleRotate(editingChar);
+};
+document.getElementById("m-btn-thick-dec").onclick = () => {
+    if (editingChar) changeThickness(editingChar, -1);
+};
+document.getElementById("m-btn-thick-inc").onclick = () => {
+    if (editingChar) changeThickness(editingChar, 1);
+};
+
+// ── Init grids ──────────────────────────────────────────────
+function buildGrid(grid, chars, cssClass) {
+    grid.innerHTML = "";
+    chars.forEach(ch => {
+        const card = document.createElement("div");
+        card.className = `char-card ${cssClass}`;
+        card.id = `card-${ch.charCodeAt(0)}`;
+        card.onclick = () => openModal(ch);
+
+        const lbl = document.createElement("div");
+        lbl.className = "char-label";
+        lbl.textContent = ch;
+
+        const wrap = document.createElement("div");
+        wrap.className = "char-img-wrap";
+        wrap.id = `wrap-${ch.charCodeAt(0)}`;
+        wrap.innerHTML = `<span class="char-empty">${ch}</span>`;
+
+        const hover = document.createElement("div");
+        hover.className = "char-hover-layer";
+        hover.id = `hover-${ch.charCodeAt(0)}`;
+        hover.innerHTML = `<button class="char-replace-btn">Upload</button>`;
+
+        card.appendChild(lbl);
+        card.appendChild(wrap);
+        card.appendChild(hover);
+        grid.appendChild(card);
+    });
+}
+
+buildGrid(gridUpper, UPPERCASE, "upper-card");
+buildGrid(gridLower, LOWERCASE, "lower-card");
+
+// ── Toast ────────────────────────────────────────────────────
+function notify(msg, type = "info") {
+    toastMsg.textContent = msg;
+    toastIcon.textContent = type === "ok" ? "✓" : type === "err" ? "⚠" : "ℹ";
+    toastEl.className = `toast on ${type === "ok" ? "ok" : type === "err" ? "err" : ""}`;
+    setTimeout(() => { toastEl.className = "toast"; }, 3800);
+}
+
+// ── Update a card with extracted image ───────────────────────
+function setCard(ch, url) {
+    const code = ch.charCodeAt(0);
+    const wrap = document.getElementById(`wrap-${code}`);
+    if (!wrap) return;
+    wrap.innerHTML = `<img src="${url}?t=${Date.now()}" alt="${ch}">`;
+    const card = document.getElementById(`card-${code}`);
+    if (card) card.classList.add("has-img");
+    updateHoverControls(ch);
+}
+
+// ── Load existing characters on page load ────────────────────
+async function loadExisting() {
+    try {
+        // Load default fallback font (SwankyandMooMoo) so user can preview and type immediately
+        const ff = new FontFace("CustomHandwriting", "url(/fonts/SwankyandMooMoo-Regular.ttf)");
+        await ff.load();
+        document.fonts.add(ff);
+        previewText.style.fontFamily = "CustomHandwriting, sans-serif";
+        playground.classList.add("on"); // Show live typing preview panel by default
+    } catch (e) {
+        console.error("Failed to load default font:", e);
+    }
+
+    try {
+        await loadAdjustments();
+        const res = await fetch("/api/characters");
+        const d = await res.json();
+        if (d.characters?.length) {
+            d.characters.forEach(item => {
+                extracted.set(item.char, item.url);
+                setCard(item.char, item.url);
+            });
+            generateBtn.disabled = false;
+
+            // If user has custom characters, compile and override default font face
+            try {
+                const resComp = await fetch("/generate-font");
+                if (resComp.ok) {
+                    const blob = await resComp.blob();
+                    if (fontBlobUrl) URL.revokeObjectURL(fontBlobUrl);
+                    fontBlobUrl = URL.createObjectURL(blob);
+
+                    const ffCustom = new FontFace("CustomHandwriting", `url(${fontBlobUrl})`);
+                    await ffCustom.load();
+                    document.fonts.add(ffCustom);
+                }
+            } catch (eComp) {}
+
+            notify(`Loaded ${d.characters.length} previously extracted characters`, "ok");
+        }
+    } catch (e) {}
+}
+loadExisting();
+
+// ── Drag & drop helpers ──────────────────────────────────────
+function setupDropZone(zone, fileInput, mode) {
+    zone.onclick = () => fileInput.click();
+    zone.ondragover = e => { e.preventDefault(); zone.classList.add("drag-over"); };
+    zone.ondragleave = () => zone.classList.remove("drag-over");
+    zone.ondrop = e => {
+        e.preventDefault();
+        zone.classList.remove("drag-over");
+        if (e.dataTransfer.files[0]) uploadSheet(e.dataTransfer.files[0], mode);
+    };
+    fileInput.onchange = e => { if (e.target.files[0]) uploadSheet(e.target.files[0], mode); };
+}
+setupDropZone(dropUpper, fileUpper, "uppercase");
+setupDropZone(dropLower, fileLower, "lowercase");
+
+// ── Upload sheet ─────────────────────────────────────────────
+async function uploadSheet(file, mode) {
+    const form = new FormData();
+    form.append("file", file);
+
+    mainLoader.classList.add("on");
+    loaderMsg.textContent = mode === "uppercase"
+        ? "Detecting uppercase A–Z with Gemini Vision..."
+        : "Detecting lowercase a–z with Gemini Vision...";
+
+    try {
+        const res = await fetch(`/api/upload-sheet?mode=${mode}`, { method: "POST", body: form });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Failed");
+
+        d.extracted.forEach(item => {
+            extracted.set(item.char, item.url);
+            characterAdjustments.set(item.char, { flip_h: false, flip_v: false, thickness: 0 });
+            setCard(item.char, item.url);
+        });
+
+        // Show upload confirmation badge
+        if (mode === "uppercase") {
+            upperStatus.textContent = `✓ ${d.extracted.length} letters extracted`;
+            upperStatus.classList.add("visible");
+        } else {
+            lowerStatus.textContent = `✓ ${d.extracted.length} letters extracted`;
+            lowerStatus.classList.add("visible");
+        }
+
+        generateBtn.disabled = false;
+        notify(`${d.extracted.length} ${mode} characters extracted!`, "ok");
+    } catch (err) {
+        notify(err.message, "err");
+    } finally {
+        mainLoader.classList.remove("on");
+    }
+}
+
+// ── Modal ─────────────────────────────────────────────────────
+function updateModalControls(ch) {
+    const adj = getSafeAdjustment(ch);
+    const btnRotate = document.getElementById("m-btn-rotate");
+    const thickVal = document.getElementById("m-thick-val");
+    
+    if (btnRotate) {
+        if (adj.rotation) {
+            btnRotate.classList.add("active");
+            btnRotate.textContent = `🔄 Rotated ${adj.rotation}°`;
+        } else {
+            btnRotate.classList.remove("active");
+            btnRotate.textContent = `🔄 Rotate 90°`;
+        }
+    }
+    if (thickVal) {
+        thickVal.textContent = adj.thickness > 0 ? '+' + adj.thickness : adj.thickness;
+    }
+    
+    const url = extracted.get(ch);
+    if (url) {
+        const img = modalImgBox.querySelector("img");
+        if (img) {
+            img.src = `${url}?t=${Date.now()}`;
+        }
+    }
+}
+
+function openModal(ch) {
+    editingChar = ch;
+    const isUpper = ch === ch.toUpperCase() && ch !== ch.toLowerCase();
+    modalTitle.textContent = `Replace "${ch}" (${isUpper ? "Uppercase" : "Lowercase"})`;
+    modalDesc.textContent  = `Upload a tightly cropped photo of just the letter "${ch}" written in your handwriting.`;
+
+    modalImgBox.innerHTML = "";
+    const url = extracted.get(ch);
+    const adjSection = document.getElementById("modal-adj-section");
+    
+    if (url) {
+        const img = document.createElement("img");
+        img.src = `${url}?t=${Date.now()}`;
+        modalImgBox.appendChild(img);
+        
+        if (adjSection) adjSection.style.display = "block";
+        updateModalControls(ch);
+    } else {
+        modalImgBox.innerHTML = `<span class="char-empty">${ch}</span>`;
+        if (adjSection) adjSection.style.display = "none";
+    }
+    editModal.classList.add("on");
+}
+function closeModal() { editModal.classList.remove("on"); editingChar = null; }
+modalX.onclick = closeModal;
+window.onclick = e => { if (e.target === editModal) closeModal(); };
+
+modalUpBtn.onclick = () => modalFile.click();
+modalFile.onchange = async e => {
+    if (!e.target.files[0] || !editingChar) return;
+    const form = new FormData();
+    form.append("file", e.target.files[0]);
+    try {
+        const res = await fetch(`/api/upload-single?char=${encodeURIComponent(editingChar)}`, { method: "POST", body: form });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Upload failed");
+        extracted.set(editingChar, d.url);
+        characterAdjustments.set(editingChar, { rotation: 0, thickness: 0 });
+        setCard(editingChar, d.url);
+        generateBtn.disabled = false;
+        notify(`"${editingChar}" updated!`, "ok");
+        closeModal();
+        triggerAutoCompile();
+    } catch (err) { notify(err.message, "err"); }
+};
+
+// ── Compile font ──────────────────────────────────────────────
+generateBtn.onclick = async () => {
+    mainLoader.classList.add("on");
+    loaderMsg.textContent = "Compiling TrueType outlines — both uppercase & lowercase...";
+    try {
+        const res = await fetch("/generate-font");
+        if (!res.ok) { const d = await res.json(); throw new Error(d.detail); }
+
+        const blob = await res.blob();
+        if (fontBlobUrl) URL.revokeObjectURL(fontBlobUrl);
+        fontBlobUrl = URL.createObjectURL(blob);
+
+        const ff = new FontFace("CustomHandwriting", `url(${fontBlobUrl})`);
+        await ff.load();
+        document.fonts.add(ff);
+        previewText.style.fontFamily = "CustomHandwriting, sans-serif";
+
+        playground.classList.add("on");
+        playground.scrollIntoView({ behavior: "smooth" });
+        notify("Font compiled and loaded! Try typing below.", "ok");
+    } catch (err) { notify(err.message, "err"); }
+    finally { mainLoader.classList.remove("on"); }
+};
+
+// ── Download ──────────────────────────────────────────────────
+dlBtn.onclick = () => {
+    if (!fontBlobUrl) return;
+    const a = document.createElement("a");
+    a.href = fontBlobUrl;
+    a.download = "handwriting_custom.ttf";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+};
+
+// ── Font size ─────────────────────────────────────────────────
+fsSlider.oninput = e => {
+    const v = e.target.value;
+    fsVal.textContent = `${v}px`;
+    previewText.style.fontSize = `${v}px`;
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project-specific ignores
+backend/characters/*.png
+backend/characters/adjustments.json
+backend/fonts/handwriting_custom.ttf
+backend/fonts/test_output.ttf
+backend/fonts/handwriting_fixed.ttf
+backend/fonts/test_fixed.ttf
+backend/generated/
+backend/uploads/
+.gemini/
+brain/
+walkthrough.md
+implementation_plan.md
+task.md
+test_openrouter.py
+test_adjust.py
